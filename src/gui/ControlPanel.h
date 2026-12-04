@@ -9,13 +9,14 @@
 namespace eco {
 
 // Buttons for start, stop, step, reset, the place tool, the speed slider,
-// and the step limit.
+// the step limit, and the button that opens the batch screen.
 class ControlPanel {
 public:
     void setArea(Rectangle newArea);
 
     // Draws the panel and returns the button pressed this frame (or None).
-    ControlAction draw(bool running);
+    // When locked, every control is greyed out and None is returned.
+    ControlAction draw(bool running, bool locked);
 
     PlaceTool getSelectedTool() const;
     int getStepLimit() const;

@@ -16,7 +16,9 @@ public:
     void setArea(Rectangle newArea);
 
     // Draws the panel and returns the button pressed this frame (or None).
-    ControlAction draw(WeatherType currentWeather);
+    // liveLocked: the batch screen is open, so only the Fill sliders work.
+    // fillLocked: a batch is running, so the Fill sliders are locked too.
+    ControlAction draw(WeatherType currentWeather, bool liveLocked, bool fillLocked);
 
     FillSettings getFillSettings() const;
     WeatherType getWeatherType() const;
