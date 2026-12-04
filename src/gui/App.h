@@ -4,12 +4,14 @@
 #include "raylib.h"
 
 #include "core/Config.h"
+#include "gui/BatchResultsView.h"
 #include "gui/ControlAction.h"
 #include "gui/ControlPanel.h"
 #include "gui/GridView.h"
 #include "gui/KeyView.h"
 #include "gui/PopulationGraph.h"
 #include "gui/SetupPanel.h"
+#include "sim/BatchRunner.h"
 #include "sim/Simulation.h"
 
 namespace eco {
@@ -20,6 +22,10 @@ namespace eco {
 //   handleInput() - read the mouse (place things on the grid)
 //   update()      - step the simulation when enough time has passed
 //   draw()        - draw every view, then act on the button the user pressed
+//
+// The batch screen replaces the grid while it is open. While a batch runs,
+// update() spends a few milliseconds of each frame on it, so the window
+// stays responsive. The live simulation is paused and not touched.
 class App {
 public:
     explicit App(const Config& config);
@@ -33,6 +39,12 @@ private:
     void applyAction(ControlAction action);
     void resetSimulation();
     void loadFont();
+    BatchViewAction drawBatchScreenAndGetAction();
+    void applyBatchAction(BatchViewAction action);
+    void startBatch();
+
+    // Which batch screen is showing. Closed means the live grid.
+    enum class BatchScreen { Closed, Input, Running, Results };
 
     Config config;
     Simulation simulation;
@@ -41,6 +53,9 @@ private:
     ControlPanel controls;
     SetupPanel setup;
     KeyView key;
+    BatchResultsView batchView;
+    BatchRunner batchRunner;
+    BatchScreen batchScreen = BatchScreen::Closed;
     bool running;
     Font font{};
     bool fontLoaded = false;
