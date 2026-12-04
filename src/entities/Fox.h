@@ -14,7 +14,7 @@ public:
     Species species() const override;
 
 private:
-    bool hunt(World& world, Random& random);
+    bool hunt(World& world, Random& random, const Config& config);
 };
 
 } // namespace eco

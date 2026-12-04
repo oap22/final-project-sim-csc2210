@@ -10,24 +10,9 @@
 #include "core/Config.h"
 #include "gui/App.h"
 
-// Starting numbers for the simulation.
-// TODO: tune these values. They are placeholders to get the window running.
+// Starting numbers for the simulation come from Config defaults in Config.h.
 static eco::Config makeDefaultConfig() {
-    eco::Config config;
-    config.gridWidth = 40;
-    config.gridHeight = 30;
-    config.seed = 42;
-    config.grassSpreadChance = 0.05;
-    config.plantSpreadChance = 0.02;
-    config.grassFood = 5;
-    config.plantFood = 10;
-    config.rabbitFood = 8;
-    config.rabbitMaxAge = 200;
-    config.foxMaxAge = 300;
-    config.rabbitBirthEnergy = 20;
-    config.foxBirthEnergy = 30;
-    config.deathNutrients = 1.0;
-    return config;
+    return eco::Config{};
 }
 
 int main() {

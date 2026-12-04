@@ -17,6 +17,7 @@
 #include "sim/Simulation.h"
 #include "world/FillSettings.h"
 #include "world/Grid.h"
+#include "world/PopulationCounts.h"
 #include "world/Weather.h"
 #include "world/World.h"
 
@@ -221,6 +222,17 @@ TEST_CASE("weather starts Normal") {
     CHECK(weather.getType() == WeatherType::Normal);
 }
 
+TEST_CASE("weather scales plant growth") {
+    Weather weather;
+    CHECK(weather.growthMultiplier() == doctest::Approx(1.0));
+
+    weather.setWeather(WeatherType::Rain, 1);
+    CHECK(weather.growthMultiplier() == doctest::Approx(2.0));
+
+    weather.setWeather(WeatherType::Drought, 1);
+    CHECK(weather.growthMultiplier() == doctest::Approx(0.5));
+}
+
 TEST_CASE("weather lasts the chosen steps, then goes back to Normal") {
     Weather weather;
     Random random(42);
@@ -337,7 +349,7 @@ TEST_CASE("flowers never appear on dirt without grass") {
     CHECK(countGround(world, TileType::Grass) == 0);
 }
 
-TEST_CASE("grass spreads to neighboring dirt") {
+TEST_CASE("grass spreads to neighboring dirt without same-step cascading") {
     World world(3, 1);
     world.getGrid().at({0, 0}).type = TileType::Grass;
     Random random(7);
@@ -348,6 +360,10 @@ TEST_CASE("grass spreads to neighboring dirt") {
     world.step(random, config, 1.0);
 
     CHECK(world.getGrid().at({1, 0}).type == TileType::Grass);
+    CHECK(world.getGrid().at({2, 0}).type == TileType::Dirt);
+
+    world.step(random, config, 1.0);
+
     CHECK(world.getGrid().at({2, 0}).type == TileType::Grass);
 }
 
@@ -374,4 +390,190 @@ TEST_CASE("zero growth multiplier stops plant spread") {
     world.step(random, config, 0.0);
 
     CHECK(world.getGrid().at({0, 0}).type == TileType::Grass);
+}
+
+TEST_CASE("rabbit only eats when hungry") {
+    World world(1, 1);
+    world.getGrid().at({0, 0}).type = TileType::Grass;
+    Config config = smallConfig();
+    config.grassSpreadChance = 0.0;
+    config.plantSpreadChance = 0.0;
+    config.rabbitMaxEnergy = 30;
+    config.rabbitBirthEnergy = 50; // Prevent breeding during this check.
+    Random random(1);
+
+    // Starts at 35 -> loses 1 energy (34 >= 30), so still full and leaves grass untouched.
+    world.addAnimal(std::make_unique<Rabbit>(Position{0, 0}, 35));
+    world.step(random, config, 1.0);
+    CHECK(world.getGrid().at({0, 0}).type == TileType::Grass);
+
+    // Replace with a hungry rabbit (energy 10 -> 9 < 30), which eats the grass.
+    world.removeAnimalAt({0, 0});
+    world.addAnimal(std::make_unique<Rabbit>(Position{0, 0}, 10));
+    world.step(random, config, 1.0);
+    CHECK(world.getGrid().at({0, 0}).type == TileType::Dirt);
+}
+
+TEST_CASE("fox only hunts when hungry and respects hunt chance") {
+    Config config = smallConfig();
+    config.grassSpreadChance = 0.0;
+    config.plantSpreadChance = 0.0;
+    config.foxMaxEnergy = 40;
+    config.foxBirthEnergy = 60;
+    config.rabbitBirthEnergy = 60;
+
+    SUBCASE("full fox does not hunt adjacent rabbit") {
+        World world(2, 1);
+        config.foxHuntChance = 1.0;
+        Random random(1);
+        world.addAnimal(std::make_unique<Fox>(Position{0, 0}, 50));
+        world.addAnimal(std::make_unique<Rabbit>(Position{1, 0}, 20));
+
+        world.step(random, config, 1.0);
+
+        CHECK(countAnimals(world, Species::Rabbit) == 1);
+    }
+
+    SUBCASE("hungry fox misses when hunt chance is 0") {
+        World world(2, 1);
+        config.foxHuntChance = 0.0;
+        Random random(1);
+        world.addAnimal(std::make_unique<Fox>(Position{0, 0}, 20));
+        world.addAnimal(std::make_unique<Rabbit>(Position{1, 0}, 20));
+
+        world.step(random, config, 1.0);
+
+        CHECK(countAnimals(world, Species::Rabbit) == 1);
+    }
+
+    SUBCASE("hungry fox kills adjacent rabbit and moves onto its tile at hunt chance 1") {
+        World world(2, 1);
+        config.foxHuntChance = 1.0;
+        Random random(1);
+        world.addAnimal(std::make_unique<Fox>(Position{0, 0}, 20));
+        world.addAnimal(std::make_unique<Rabbit>(Position{1, 0}, 20));
+
+        world.step(random, config, 1.0);
+
+        CHECK(countAnimals(world, Species::Rabbit) == 0);
+        const Animal* fox = world.animalAt({1, 0});
+        REQUIRE(fox != nullptr);
+        CHECK(fox->species() == Species::Fox);
+    }
+}
+
+TEST_CASE("fertilized dirt can sprout grass") {
+    World world(1, 1);
+    world.getGrid().at({0, 0}).nutrients = 1.0;
+    Config config = smallConfig();
+    config.grassSpreadChance = 1.0;
+    config.plantSpreadChance = 0.0;
+    Random random(1);
+
+    world.step(random, config, 1.0);
+
+    CHECK(world.getGrid().at({0, 0}).type == TileType::Grass);
+    CHECK(world.getGrid().at({0, 0}).nutrients == doctest::Approx(0.0));
+}
+
+TEST_CASE("territorial fox does not breed when another fox is adjacent") {
+    Config config = smallConfig();
+    config.grassSpreadChance = 0.0;
+    config.plantSpreadChance = 0.0;
+    config.foxBirthEnergy = 10;
+    config.foxMaxEnergy = 10; // Full, so foxes will not hunt.
+    config.foxBreedCooldown = 0;
+    Random random(1);
+
+    // On a 2x1 grid neither fox can move away from the other, so neither should breed.
+    World tightWorld(2, 1);
+    tightWorld.addAnimal(std::make_unique<Fox>(Position{0, 0}, 30));
+    tightWorld.addAnimal(std::make_unique<Fox>(Position{1, 0}, 30));
+    tightWorld.step(random, config, 1.0);
+    CHECK(countAnimals(tightWorld, Species::Fox) == 2);
+}
+
+TEST_CASE("fox with another fox next to it does not hunt") {
+    Config config = smallConfig();
+    config.grassSpreadChance = 0.0;
+    config.plantSpreadChance = 0.0;
+    config.foxHuntChance = 1.0; // A lone hungry fox would always kill.
+    Random random(1);
+
+    // Both foxes touch each other and the rabbit. The free tile (1,1) also
+    // touches both foxes, so the rabbit cannot flee to a safer tile.
+    World world(2, 2);
+    world.addAnimal(std::make_unique<Fox>(Position{0, 0}, 20));
+    world.addAnimal(std::make_unique<Fox>(Position{1, 0}, 20));
+    world.addAnimal(std::make_unique<Rabbit>(Position{0, 1}, 20));
+
+    world.step(random, config, 1.0);
+
+    CHECK(countAnimals(world, Species::Rabbit) == 1);
+}
+
+TEST_CASE("rabbit next to a fox flees to the safest tile") {
+    Config config = smallConfig();
+    config.grassSpreadChance = 0.0;
+    config.plantSpreadChance = 0.0;
+    config.foxHuntChance = 0.0;
+    Random random(1);
+
+    // 3x3 grid, fox in a corner, hungry rabbit in the center. (2,0) is the
+    // first neighbor with no fox next to it.
+    World world(3, 3);
+
+    SUBCASE("fleeing is the only move, even with food nearby") {
+        // Grass tempts a hungry rabbit toward the fox and next to (2,0).
+        world.getGrid().at({1, 0}).type = TileType::Grass;
+        world.getGrid().at({0, 1}).type = TileType::Grass;
+        world.getGrid().at({2, 1}).type = TileType::Grass;
+        world.addAnimal(std::make_unique<Rabbit>(Position{1, 1}, 20)); // Acts first.
+        world.addAnimal(std::make_unique<Fox>(Position{0, 0}, 20));
+
+        world.step(random, config, 1.0);
+
+        const Animal* rabbit = world.animalAt({2, 0});
+        REQUIRE(rabbit != nullptr);
+        CHECK(rabbit->species() == Species::Rabbit);
+        CHECK(countGround(world, TileType::Grass) == 3);
+    }
+
+    SUBCASE("a rabbit eats where it lands") {
+        world.getGrid().at({2, 0}).type = TileType::Grass;
+        world.addAnimal(std::make_unique<Rabbit>(Position{1, 1}, 20));
+        world.addAnimal(std::make_unique<Fox>(Position{0, 0}, 20));
+
+        world.step(random, config, 1.0);
+
+        REQUIRE(world.animalAt({2, 0}) != nullptr);
+        CHECK(world.getGrid().at({2, 0}).type == TileType::Dirt);
+    }
+}
+
+TEST_CASE("default config sustains grass, rabbits, and foxes over 500 steps") {
+    Config config{};
+    Simulation simulation(config);
+    simulation.fillWorld(FillSettings{0.6, 0.7, 0.10, 0.85});
+
+    for (int step = 0; step < 500; ++step) {
+        simulation.step();
+    }
+
+    const eco::PopulationCounts counts = simulation.getWorld().count();
+    CHECK(counts.grass + counts.plants > 0);
+    CHECK(counts.rabbits > 0);
+    CHECK(counts.foxes > 0);
+}
+
+TEST_CASE("Simulation run records each step and stops at the limit") {
+    Simulation simulation(smallConfig());
+    simulation.fillWorld(FillSettings{0.5, 0.5, 0.5, 0.5});
+    simulation.run(3);
+    CHECK(simulation.getStepCount() == 3);
+    CHECK(simulation.getHistory().getRecords().size() == 3);
+
+    simulation.setStepLimit(4);
+    simulation.run(10);
+    CHECK(simulation.getStepCount() == 4);
 }

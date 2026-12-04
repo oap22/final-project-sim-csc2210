@@ -31,6 +31,7 @@ protected:
     Position position;
     int energy;
     int age;
+    int breedCooldown;
     bool alive;
 };
 
