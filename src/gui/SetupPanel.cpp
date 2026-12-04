@@ -41,8 +41,13 @@ void SetupPanel::setArea(Rectangle newArea) {
     area = newArea;
 }
 
-ControlAction SetupPanel::draw(WeatherType currentWeather) {
+// liveLocked greys out "Fill grid" and the weather box (batch screen open).
+// fillLocked also greys out the sliders and "Reset to 50/50" (batch running).
+ControlAction SetupPanel::draw(WeatherType currentWeather, bool liveLocked, bool fillLocked) {
     ControlAction action = ControlAction::None;
+    if (fillLocked) {
+        GuiDisable();
+    }
 
     const float x = area.x + 10;
     const float width = area.width - 20;
@@ -61,8 +66,14 @@ ControlAction SetupPanel::draw(WeatherType currentWeather) {
                           TextFormat("%d%% Foxes", rounded(foxPercent)), &foxPercent);
 
     const float half = (width - 10) / 2;
+    if (liveLocked) {
+        GuiDisable();
+    }
     if (GuiButton(Rectangle{x, y, half, kRowHeight}, "Fill grid")) {
         action = ControlAction::FillGrid;
+    }
+    if (liveLocked && !fillLocked) {
+        GuiEnable();
     }
     // Only moves the sliders. The grid changes when "Fill grid" is pressed.
     if (GuiButton(Rectangle{x + half + 10, y, half, kRowHeight}, "Reset to 50/50")) {
@@ -70,6 +81,9 @@ ControlAction SetupPanel::draw(WeatherType currentWeather) {
         flowerPercent = 50.0f;
         animalCoverage = 50.0f;
         foxPercent = 50.0f;
+    }
+    if (liveLocked) {
+        GuiDisable();
     }
 
     // Weather
@@ -95,6 +109,11 @@ ControlAction SetupPanel::draw(WeatherType currentWeather) {
         action = ControlAction::SetWeather;
     }
 
+    GuiEnable();
+    if (liveLocked) {
+        weatherStepsEditing = false;
+        action = ControlAction::None;
+    }
     return action;
 }
 

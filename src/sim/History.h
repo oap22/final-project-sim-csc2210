@@ -15,6 +15,8 @@ public:
     const std::vector<PopulationCounts>& getRecords() const;
     bool anyExtinct() const;
     double averageRatio(int firstStep, int lastStep) const;
+    // True when the mean rabbit ratio of the last `window` records is within
+    // `tolerance` of the mean of the `window` records before them.
     bool hasSettled(int window, double tolerance) const;
 
 private:

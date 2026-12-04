@@ -107,6 +107,7 @@ enable_testing()
 add_executable(unit_tests
     tests/test_main.cpp
     tests/test_grid.cpp
+    tests/test_batch.cpp
         tests/TestAnimal.cpp
 )
 target_link_libraries(unit_tests PRIVATE sim doctest::doctest)

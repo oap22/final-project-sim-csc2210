@@ -11,7 +11,8 @@ enum class ControlAction {
     StepOnce,
     Reset,
     FillGrid,
-    SetWeather
+    SetWeather,
+    OpenBatch
 };
 
 } // namespace eco

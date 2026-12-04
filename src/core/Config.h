@@ -19,8 +19,7 @@ struct Config {
     int rabbitBirthEnergy;
     int foxBirthEnergy;
     double deathNutrients;
-    int settleWindow = 500;
-    double settleTolerance = 0.02;
+    double settleTolerance = 0.02; // Batch: how close two window means must be to count as settled.
 };
 
 } // namespace eco

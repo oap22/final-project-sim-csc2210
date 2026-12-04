@@ -10,6 +10,7 @@ constexpr float kRowHeight = 30.0f;
 constexpr float kMinSpeed = 1.0f;
 constexpr float kMaxSpeed = 60.0f;
 constexpr int kMaxStepLimit = 100000;
+constexpr float kBatchButtonWidth = 80.0f;
 
 } // namespace
 
@@ -19,9 +20,16 @@ void ControlPanel::setArea(Rectangle newArea) {
 
 // raygui is "immediate mode": every call both draws the widget and reports
 // what the user did to it this frame. GuiButton returns true on the click.
-ControlAction ControlPanel::draw(bool running) {
+//
+// When locked (the batch screen is open), every control is greyed out and
+// ignores the mouse. GuiDisable is raygui's global "disabled" switch.
+ControlAction ControlPanel::draw(bool running, bool locked) {
     ControlAction action = ControlAction::None;
 
+    if (locked) {
+        stepLimitEditing = false;
+        GuiDisable();
+    }
     GuiGroupBox(area, "Controls");
 
     const float x = area.x + 10;
@@ -56,12 +64,20 @@ ControlAction ControlPanel::draw(bool running) {
     // which switches text editing on or off.
     // We draw the "Step limit" label ourselves so we control the gap.
     // raygui would put its own label flush against the spinner.
+    // "Batch..." shares the row and opens the batch screen.
     GuiLabel(Rectangle{x, y, 90, kRowHeight}, "Step limit");
-    if (GuiSpinner(Rectangle{x + 100, y, width - 100, kRowHeight}, nullptr, &stepLimit,
-                   1, kMaxStepLimit, stepLimitEditing)) {
+    if (GuiSpinner(Rectangle{x + 100, y, width - 100 - kBatchButtonWidth - 10, kRowHeight}, nullptr,
+                   &stepLimit, 1, kMaxStepLimit, stepLimitEditing)) {
         stepLimitEditing = !stepLimitEditing;
     }
+    if (GuiButton(Rectangle{x + width - kBatchButtonWidth, y, kBatchButtonWidth, kRowHeight}, "Batch...")) {
+        action = ControlAction::OpenBatch;
+    }
 
+    if (locked) {
+        GuiEnable();
+        action = ControlAction::None;
+    }
     return action;
 }
 

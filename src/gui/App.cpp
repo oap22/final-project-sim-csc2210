@@ -20,11 +20,18 @@ constexpr Rectangle kSetupArea{660, 224, 330, 330};
 constexpr Rectangle kKeyArea{660, 564, 330, 66};
 constexpr const char* kFontFile = "assets/fonts/Lato-Regular.ttf";
 
+// A running batch gets this much of each frame (seconds). The clock is
+// checked after every step, because one step with many animals can take
+// a few milliseconds. At 60 frames per second the rest is left for drawing.
+constexpr double kBatchTimePerFrame = 0.010;
+constexpr int kBatchChunkSteps = 1;
+
 } // namespace
 
 App::App(const Config& config)
-    : config(config), simulation(config), running(false), stepTimer(0.0f) {
+    : config(config), simulation(config), batchRunner(config), running(false), stepTimer(0.0f) {
     gridView.setArea(kGridArea);
+    batchView.setArea(kGridArea);
     controls.setArea(kPanelArea);
     setup.setArea(kSetupArea);
     key.setArea(kKeyArea);
@@ -66,6 +73,9 @@ void App::loadFont() {
 
 // Holding the left mouse button paints the selected tool onto the grid.
 void App::handleInput() {
+    if (batchScreen != BatchScreen::Closed) {
+        return; // No painting under the batch screen.
+    }
     if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
         return;
     }
@@ -78,6 +88,19 @@ void App::handleInput() {
 // The screen draws 60 times a second. The simulation steps "speed" times a
 // second. stepTimer collects the time between frames and pays out whole steps.
 void App::update() {
+    if (batchScreen == BatchScreen::Running) {
+        const double end = GetTime() + kBatchTimePerFrame;
+        while (!batchRunner.isDone() && GetTime() < end) {
+            batchRunner.advance(kBatchChunkSteps);
+        }
+        if (batchRunner.isDone()) {
+            batchScreen = BatchScreen::Results;
+        }
+    }
+    if (batchScreen != BatchScreen::Closed) {
+        return; // The live simulation is paused while the batch screen is open.
+    }
+
     simulation.setStepLimit(controls.getStepLimit());
 
     if (!running) {
@@ -99,11 +122,18 @@ void App::draw() {
     BeginDrawing();
     ClearBackground(RAYWHITE);
 
-    gridView.draw(simulation.getWorld());
+    const bool batchOpen = batchScreen != BatchScreen::Closed;
+    BatchViewAction batchAction = BatchViewAction::None;
+    if (batchOpen) {
+        batchAction = drawBatchScreenAndGetAction();
+    } else {
+        gridView.draw(simulation.getWorld());
+    }
     GuiGroupBox(kGraphArea, "Population");
     graph.draw(simulation.getHistory());
-    ControlAction action = controls.draw(running);
-    ControlAction setupAction = setup.draw(simulation.getWeather().getType());
+    ControlAction action = controls.draw(running, batchOpen);
+    ControlAction setupAction = setup.draw(simulation.getWeather().getType(), batchOpen,
+                                           batchScreen == BatchScreen::Running);
 
     key.draw(simulation.getWorld().count(), simulation.getStepCount(),
              config.gridWidth * config.gridHeight);
@@ -114,6 +144,52 @@ void App::draw() {
     // do not happen in the middle of drawing.
     applyAction(action);
     applyAction(setupAction);
+    applyBatchAction(batchAction);
+}
+
+BatchViewAction App::drawBatchScreenAndGetAction() {
+    switch (batchScreen) {
+        case BatchScreen::Input:
+            return batchView.drawInput();
+        case BatchScreen::Running:
+            return batchView.drawRunning(batchRunner.progress(), batchRunner.runsDone(),
+                                         batchRunner.totalRuns());
+        case BatchScreen::Results:
+            return batchView.drawResults(batchRunner.getSettings(), batchRunner.getResults(),
+                                         batchRunner.wasCancelled(), batchRunner.totalRuns());
+        case BatchScreen::Closed:
+            break;
+    }
+    return BatchViewAction::None;
+}
+
+void App::applyBatchAction(BatchViewAction action) {
+    switch (action) {
+        case BatchViewAction::Run:
+            startBatch();
+            break;
+        case BatchViewAction::Cancel:
+            batchRunner.cancel();
+            batchScreen = BatchScreen::Results;
+            break;
+        case BatchViewAction::Back:
+            batchRunner = BatchRunner(config); // Back discards the results.
+            batchScreen = BatchScreen::Closed;
+            break;
+        case BatchViewAction::None:
+            break;
+    }
+}
+
+// Reads the Fill sliders once. Every run in the batch uses these values.
+void App::startBatch() {
+    BatchSettings settings;
+    settings.mixes = standardMixes();
+    settings.runsPerMix = batchView.getRunsPerMix();
+    settings.steps = batchView.getSteps();
+    settings.fill = setup.getFillSettings();
+    batchRunner.start(settings);
+    batchScreen = BatchScreen::Running;
 }
 
 void App::applyAction(ControlAction action) {
@@ -138,6 +214,10 @@ void App::applyAction(ControlAction action) {
             break;
         case ControlAction::SetWeather:
             simulation.setWeather(setup.getWeatherType(), setup.getWeatherSteps());
+            break;
+        case ControlAction::OpenBatch:
+            running = false;
+            batchScreen = BatchScreen::Input;
             break;
         case ControlAction::None:
             break;
