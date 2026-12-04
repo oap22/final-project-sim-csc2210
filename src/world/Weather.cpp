@@ -24,7 +24,14 @@ WeatherType Weather::getType() const {
 }
 
 double Weather::growthMultiplier() const {
-    // TODO
+    switch (type) {
+        case WeatherType::Rain:
+            return 2.0;
+        case WeatherType::Drought:
+            return 0.5;
+        case WeatherType::Normal:
+            break;
+    }
     return 1.0;
 }
 

@@ -5,7 +5,7 @@
 namespace eco {
 
 Animal::Animal(Position pos, int energy)
-    : position(pos), energy(energy), age(0), alive(true) {
+    : position(pos), energy(energy), age(0), breedCooldown(0), alive(true) {
 }
 
 bool Animal::isAlive() const {

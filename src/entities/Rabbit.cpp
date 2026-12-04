@@ -17,9 +17,11 @@ namespace eco {
             die();
             return;
         }
+        const bool hungry = energy < config.rabbitMaxEnergy;
         Tile& currTile = wrld.getGrid().at(position);
-        // If there is no food here, look for another tile.
-        if (currTile.type == TileType::Dirt) {
+        // If hungry and standing on food, stay and eat; otherwise move
+        // (preferring food neighbors when hungry).
+        if (!hungry || currTile.type == TileType::Dirt) {
             vector<Position> freeNeighbors;
             vector<Position> foodNeighbors;
             for (Position next :
@@ -28,24 +30,31 @@ namespace eco {
                     continue;
                 }
                 freeNeighbors.push_back(next);
-                TileType ground = wrld.getGrid().at(next).type;
-                if (ground == TileType::Grass ||
-                    ground == TileType::Plant) {
-                    foodNeighbors.push_back(next);
+                if (hungry) {
+                    TileType ground = wrld.getGrid().at(next).type;
+                    if (ground == TileType::Grass ||
+                        ground == TileType::Plant) {
+                        foodNeighbors.push_back(next);
                     }
-                 }
-            // Prefer food spaces else move randomly.
-            const auto& options = foodNeighbors.empty()
-            ? freeNeighbors : foodNeighbors;
+                }
+            }
+            // Prefer food spaces when hungry, else move randomly.
+            const auto& options = (hungry && !foodNeighbors.empty())
+            ? foodNeighbors : freeNeighbors;
             if (!options.empty()) {
                 int index = rand.nextInt(0,static_cast<int>(options.size())-1);
                 moveTo(wrld, options[index]);
             }
         }
-        //Eat 1 time @ current pos
-        eat(wrld.getGrid().at(position), config);
+        // Only eat if hungry.
+        if (hungry) {
+            eat(wrld.getGrid().at(position), config);
+        }
+        if (breedCooldown > 0) {
+            --breedCooldown;
+        }
         const int babyEnergy = config.rabbitBirthEnergy;
-        if (babyEnergy > 0 && energy >= 2 * babyEnergy) {
+        if (breedCooldown == 0 && babyEnergy > 0 && energy >= 2 * babyEnergy) {
             vector<Position> freeNeighbors;
             for (Position next :wrld.getGrid().neighbors(position)) {
                 if (wrld.isFree(next)) {
@@ -55,6 +64,7 @@ namespace eco {
             if (!freeNeighbors.empty()) {
                 int index = rand.nextInt(0, static_cast<int>(freeNeighbors.size()) - 1);
                 energy -= babyEnergy;
+                breedCooldown = config.rabbitBreedCooldown;
                 wrld.addBirth(make_unique<Rabbit>(freeNeighbors[index], babyEnergy));
             }
         }

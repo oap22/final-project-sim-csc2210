@@ -141,19 +141,32 @@ void World::spreadGrass(Random& random, const Config& config, double growth) {
     return;
   }
 
+  // Collect new grass tiles first so grass grown this step cannot cascade
+  // further on the same step.
+  std::vector<Position> toGrow;
   for (int y = 0; y < grid.getHeight(); ++y) {
     for (int x = 0; x < grid.getWidth(); ++x) {
       const Position pos{x, y};
-      if (grid.at(pos).type == TileType::Grass) {
+      Tile& current = grid.at(pos);
+      if (current.type == TileType::Grass) {
         for (const Position neighbor : grid.neighbors(pos)) {
-          Tile& tile = grid.at(neighbor);
+          const Tile& tile = grid.at(neighbor);
           if (tile.type == TileType::Dirt && animalAt(neighbor) == nullptr &&
               random.chance(rate)) {
-            tile.type = TileType::Grass;
+            toGrow.push_back(neighbor);
           }
         }
+      } else if (current.type == TileType::Dirt && current.nutrients > 0.0 &&
+                 animalAt(pos) == nullptr && random.chance(rate)) {
+        // Fertilized dirt from dead animals can sprout new grass.
+        toGrow.push_back(pos);
+        current.nutrients = std::max(0.0, current.nutrients - 1.0);
       }
     }
+  }
+
+  for (const Position pos : toGrow) {
+    grid.at(pos).type = TileType::Grass;
   }
 }
 

@@ -23,8 +23,10 @@ void Simulation::step() {
     history.record(counts);
 }
 
-void Simulation::run(int /*steps*/) {
-    // TODO
+void Simulation::run(int steps) {
+    for (int i = 0; i < steps && !isFinished(); ++i) {
+        step();
+    }
 }
 
 bool Simulation::isFinished() const {
