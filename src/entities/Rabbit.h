@@ -16,6 +16,8 @@ public:
 
 private:
     void eat(Tile& tile, const Config& config);
+    // Steps away from foxes. Returns true if the rabbit moved.
+    bool flee(World& world);
 };
 
 } // namespace eco

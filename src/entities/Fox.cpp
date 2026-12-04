@@ -67,15 +67,19 @@ Species Fox::species() const {
 
 bool Fox::hunt(World& wrld, Random& rand, const Config& config) {
     vector<Animal*> rabbits;
-    // Find all alive rabbits on tiles next to this tile
+    // Find all alive rabbits on tiles next to this tile. Foxes get in each
+    // other's way: a fox with another fox next to it does not hunt, so a
+    // crowd of foxes starves down instead of eating every rabbit.
     for (Position next :
          wrld.getGrid().neighbors(position)) {
         Animal* animal = wrld.animalAt(next);
-        if (animal != nullptr &&
-            animal->isAlive() &&
-            animal->species() == Species::Rabbit) {
-            rabbits.push_back(animal);
+        if (animal == nullptr || !animal->isAlive()) {
+            continue;
         }
+        if (animal->species() == Species::Fox) {
+            return false;
+        }
+        rabbits.push_back(animal);
     }
     // No rabbits are here
     if (rabbits.empty()) {

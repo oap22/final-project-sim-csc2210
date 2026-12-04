@@ -493,6 +493,64 @@ TEST_CASE("territorial fox does not breed when another fox is adjacent") {
     CHECK(countAnimals(tightWorld, Species::Fox) == 2);
 }
 
+TEST_CASE("fox with another fox next to it does not hunt") {
+    Config config = smallConfig();
+    config.grassSpreadChance = 0.0;
+    config.plantSpreadChance = 0.0;
+    config.foxHuntChance = 1.0; // A lone hungry fox would always kill.
+    Random random(1);
+
+    // Both foxes touch each other and the rabbit. The free tile (1,1) also
+    // touches both foxes, so the rabbit cannot flee to a safer tile.
+    World world(2, 2);
+    world.addAnimal(std::make_unique<Fox>(Position{0, 0}, 20));
+    world.addAnimal(std::make_unique<Fox>(Position{1, 0}, 20));
+    world.addAnimal(std::make_unique<Rabbit>(Position{0, 1}, 20));
+
+    world.step(random, config, 1.0);
+
+    CHECK(countAnimals(world, Species::Rabbit) == 1);
+}
+
+TEST_CASE("rabbit next to a fox flees to the safest tile") {
+    Config config = smallConfig();
+    config.grassSpreadChance = 0.0;
+    config.plantSpreadChance = 0.0;
+    config.foxHuntChance = 0.0;
+    Random random(1);
+
+    // 3x3 grid, fox in a corner, hungry rabbit in the center. (2,0) is the
+    // first neighbor with no fox next to it.
+    World world(3, 3);
+
+    SUBCASE("fleeing is the only move, even with food nearby") {
+        // Grass tempts a hungry rabbit toward the fox and next to (2,0).
+        world.getGrid().at({1, 0}).type = TileType::Grass;
+        world.getGrid().at({0, 1}).type = TileType::Grass;
+        world.getGrid().at({2, 1}).type = TileType::Grass;
+        world.addAnimal(std::make_unique<Rabbit>(Position{1, 1}, 20)); // Acts first.
+        world.addAnimal(std::make_unique<Fox>(Position{0, 0}, 20));
+
+        world.step(random, config, 1.0);
+
+        const Animal* rabbit = world.animalAt({2, 0});
+        REQUIRE(rabbit != nullptr);
+        CHECK(rabbit->species() == Species::Rabbit);
+        CHECK(countGround(world, TileType::Grass) == 3);
+    }
+
+    SUBCASE("a rabbit eats where it lands") {
+        world.getGrid().at({2, 0}).type = TileType::Grass;
+        world.addAnimal(std::make_unique<Rabbit>(Position{1, 1}, 20));
+        world.addAnimal(std::make_unique<Fox>(Position{0, 0}, 20));
+
+        world.step(random, config, 1.0);
+
+        REQUIRE(world.animalAt({2, 0}) != nullptr);
+        CHECK(world.getGrid().at({2, 0}).type == TileType::Dirt);
+    }
+}
+
 TEST_CASE("default config sustains grass, rabbits, and foxes over 500 steps") {
     Config config{};
     Simulation simulation(config);
