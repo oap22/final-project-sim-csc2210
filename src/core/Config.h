@@ -23,8 +23,7 @@ struct Config {
     int foxBreedCooldown = 15;
     double foxHuntChance = 0.35;
     double deathNutrients = 1.0;
-    int settleWindow = 500;
-    double settleTolerance = 0.02;
+    double settleTolerance = 0.02; // Batch: how close two window means must be to count as settled.
 };
 
 } // namespace eco
