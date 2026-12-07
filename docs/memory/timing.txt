@@ -1,0 +1,11 @@
+# Debug vs Release timing (same machine, same seed, same work)
+# Work: ./memcheck_run 500 0 0  -> one 500-step live run on the default 40x30 grid, no batch
+# Debug build:   g++ -std=c++17 -Isrc -g -O0  (CMAKE_BUILD_TYPE=Debug libraries)
+# Release build: g++ -std=c++17 -Isrc -O3 -DNDEBUG  (CMAKE_BUILD_TYPE=Release libraries)
+Debug   (-O0): real 0m28.213s
+Release (-O3): real 0m3.075s
+# About 9x faster in Release. The repo's default configure sets no CMAKE_BUILD_TYPE,
+# so build the demo with -DCMAKE_BUILD_TYPE=Release.
+# Full driver run (500 live + reset + 18 batch runs x 300 steps + cancelled batch):
+Release: real 0m33.182s
+ASan + UBSan, -O0: real 13m19.505s

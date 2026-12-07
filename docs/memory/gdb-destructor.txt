@@ -1,0 +1,32 @@
+# Execution observation: catching an animal's destructor in gdb
+# Build: Debug, -g -O0 (same sources as main c591eec), headless driver tools/memcheck_run.cpp
+# Command: gdb -q -batch -x gdb-dtor.gdb ./memcheck_dbg
+# Script:
+#   set pagination off
+#   break eco::Animal::~Animal
+#   run 20 0 0
+#   bt 14
+#   print *this
+#   quit
+
+Breakpoint 1 at 0x13d94: eco::Animal::~Animal. (2 locations)
+
+Breakpoint 1.1, eco::Animal::~Animal (this=0x555555591aa0, __in_chrg=<optimized out>) at /root/sim/src/entities/Animal.h:18
+18	    virtual ~Animal() = default;
+#0  eco::Animal::~Animal (this=0x555555591aa0, __in_chrg=<optimized out>) at /root/sim/src/entities/Animal.h:18
+#1  0x0000555555567f68 in eco::Rabbit::~Rabbit (this=0x555555591aa0, __in_chrg=<optimized out>) at /root/sim/src/entities/Rabbit.h:10
+#2  0x0000555555567f88 in eco::Rabbit::~Rabbit (this=0x555555591aa0, __in_chrg=<optimized out>) at /root/sim/src/entities/Rabbit.h:10
+#3  0x0000555555558d1e in std::default_delete<eco::Animal>::operator() (this=0x55555559ab40, __ptr=0x555555591aa0) at /usr/include/c++/13/bits/unique_ptr.h:99
+#4  0x0000555555566364 in std::__uniq_ptr_impl<eco::Animal, std::default_delete<eco::Animal> >::reset (this=0x55555559ab40, __p=0x555555591ad0) at /usr/include/c++/13/bits/unique_ptr.h:211
+#5  0x000055555556596c in std::__uniq_ptr_impl<eco::Animal, std::default_delete<eco::Animal> >::operator= (this=0x55555559ab40, __u=...) at /usr/include/c++/13/bits/unique_ptr.h:191
+#6  0x0000555555564c51 in std::__uniq_ptr_data<eco::Animal, std::default_delete<eco::Animal>, true, true>::operator= (this=0x55555559ab40) at /usr/include/c++/13/bits/unique_ptr.h:243
+#7  0x0000555555564c7f in std::unique_ptr<eco::Animal, std::default_delete<eco::Animal> >::operator= (this=0x55555559ab40) at /usr/include/c++/13/bits/unique_ptr.h:414
+#8  0x0000555555563a21 in std::__remove_if<__gnu_cxx::__normal_iterator<std::unique_ptr<eco::Animal>*, std::vector<std::unique_ptr<eco::Animal> > >, __gnu_cxx::__ops::_Iter_pred<eco::World::removeDead(const eco::Config&)::<lambda(const std::unique_ptr<eco::Animal>&)> > >(__gnu_cxx::__normal_iterator<std::unique_ptr<eco::Animal, std::default_delete<eco::Animal> >*, std::vector<std::unique_ptr<eco::Animal, std::default_delete<eco::Animal> >, std::allocator<std::unique_ptr<eco::Animal, std::default_delete<eco::Animal> > > > >, __gnu_cxx::__normal_iterator<std::unique_ptr<eco::Animal, std::default_delete<eco::Animal> >*, std::vector<std::unique_ptr<eco::Animal, std::default_delete<eco::Animal> >, std::allocator<std::unique_ptr<eco::Animal, std::default_delete<eco::Animal> > > > >, __gnu_cxx::__ops::_Iter_pred<eco::World::removeDead(const eco::Config&)::<lambda(const std::unique_ptr<eco::Animal, std::default_delete<eco::Animal> >&)> >) (__first=std::unique_ptr<eco::Animal> = {...}, __last=std::unique_ptr<eco::Animal> = {...}, __pred=...) at /usr/include/c++/13/bits/stl_algobase.h:2147
+#9  0x00005555555637bf in std::remove_if<__gnu_cxx::__normal_iterator<std::unique_ptr<eco::Animal>*, std::vector<std::unique_ptr<eco::Animal> > >, eco::World::removeDead(const eco::Config&)::<lambda(const std::unique_ptr<eco::Animal>&)> >(__gnu_cxx::__normal_iterator<std::unique_ptr<eco::Animal, std::default_delete<eco::Animal> >*, std::vector<std::unique_ptr<eco::Animal, std::default_delete<eco::Animal> >, std::allocator<std::unique_ptr<eco::Animal, std::default_delete<eco::Animal> > > > >, __gnu_cxx::__normal_iterator<std::unique_ptr<eco::Animal, std::default_delete<eco::Animal> >*, std::vector<std::unique_ptr<eco::Animal, std::default_delete<eco::Animal> >, std::allocator<std::unique_ptr<eco::Animal, std::default_delete<eco::Animal> > > > >, struct {...}) (__first=std::unique_ptr<eco::Animal> = {...}, __last=std::unique_ptr<eco::Animal> = {...}, __pred=...) at /usr/include/c++/13/bits/stl_algo.h:880
+#10 0x00005555555635f9 in eco::World::removeDead (this=0x7fffffff6c30, config=...) at /root/sim/src/world/World.cpp:210
+#11 0x0000555555562bd6 in eco::World::step (this=0x7fffffff6c30, random=..., config=..., growth=0.5) at /root/sim/src/world/World.cpp:102
+#12 0x0000555555558fad in eco::Simulation::step (this=0x7fffffff5840) at /root/sim/src/sim/Simulation.cpp:19
+#13 0x0000555555556636 in main (argc=4, argv=0x7fffffff8258) at tools/memcheck_run.cpp:27
+$1 = {_vptr.Animal = 0x555555576c10 <vtable for eco::Rabbit+16>, position = {x = 33, y = 0}, energy = 24, age = 1, breedCooldown = 0, alive = false}
+
+
