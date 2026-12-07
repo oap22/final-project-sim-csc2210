@@ -2,6 +2,9 @@
 build/
 cmake-build-*/
 out/
+CMakeFiles/
+_deps/
+CMakeCache.txt
 
 # IDE and editor files
 .idea/
