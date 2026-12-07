@@ -51,8 +51,6 @@ Full output: [memory/valgrind-output.txt](memory/valgrind-output.txt)
 
 ## 2. Memory diagram
 
-![Who owns the animals](memory/memory-diagram.png)
-
 - `App` is a local variable in `main()`, so it is on the stack. `Simulation`,
   `World` and `Grid` are members stored by value inside it.
 - The tiles and every `Rabbit` and `Fox` are on the heap.
