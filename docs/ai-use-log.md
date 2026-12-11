@@ -1,6 +1,6 @@
 # CSC 2210 AI-Use Log
 
-Owen Pacetti · last updated 2026-11-05
+Owen Pacetti · last updated 2026-12-10
 
 Every entry in this log is in my own words. Claude only formats it from what I tell it.
 
@@ -74,6 +74,42 @@ Each entry uses the same six fields, in this order.
 - **What I kept or changed:** I ended up changing the fonts and the spacings by hand since they were not formatted well or were not tasteful.
 - **How I checked it:** I worked through the changes and tested the compilation and the build process to make sure the GUI would open up and look correct.
 - **What I learned:** That AI can be helpful when learning new programming APIs/libraries.
+
+### Late November 2026: Edge cases in doctests for animal interactions
+
+- **Tool:** Claude
+- **What AI did:** Helped look for edge cases in the doctests.
+- **What I did:** I worked on the different interactions between the animals.
+- **What I kept or changed:** Claude initially wrote too many tests that covered obscure edge cases, such as a test where every square on the grid had an animal on it. I used my judgment on which tests to keep.
+- **How I checked it:** I talked back and forth with Claude and used my judgment when the tests were written.
+- **What I learned:** AI can write too many tests that cover obscure edge cases, so I have to use my judgment on which tests to keep.
+
+### Late November 2026: Benchmarking tests for the fox and rabbit config
+
+- **Tool:** Claude
+- **What AI did:** Helped with benchmarking tests so that we could find the optimal config for the fox and rabbit behavior.
+- **What I did:** I designed the batch system and the UML.
+- **What I kept or changed:** I kept the batch runner, which runs every fox and rabbit mix from 10% to 90% with several seeds for each mix. I dropped the slow balance check from the tests.
+- **How I checked it:** I ran the batch tests, which check that the same settings always give the same results. Then I ran batches and compared the outcomes for each mix to pick the config.
+- **What I learned:** Running many seeds for each config gives a fairer answer than one run, because one run can come out a certain way by luck.
+
+### November and December 2026: GitHub autocomplete while writing code
+
+- **Tool:** GitHub autocomplete, with indexing on
+- **What AI did:** Gave autocomplete suggestions while I wrote code.
+- **What I did:** I wrote the code.
+- **What I kept or changed:** I accepted a suggestion only when it matched what I meant to write. I changed or rejected the rest.
+- **How I checked it:** I read each suggestion before I accepted it. Then I built the project and ran the tests.
+- **What I learned:** With indexing on, autocomplete knows the project's own classes and names, so it saves time on repetitive code. I still have to read every line it suggests.
+
+### November and December 2026: General bug fixes and errors
+
+- **Tool:** Claude
+- **What AI did:** Helped with general bug fixes and errors that were introduced.
+- **What I did:** I found the bugs, read the error messages, and told Claude what was wrong.
+- **What I kept or changed:** I kept fixes that solved the cause of the bug. I rejected fixes that only hid the error.
+- **How I checked it:** I rebuilt the project, ran the tests, and ran the simulation to make sure the bug was gone.
+- **What I learned:** AI is fast at fixing errors, but I have to check that the fix solves the real cause and does not only hide it.
 
 ## Parts I did without AI
 
