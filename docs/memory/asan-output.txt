@@ -1,0 +1,38 @@
+# AddressSanitizer + UndefinedBehaviorSanitizer + LeakSanitizer (GCC 13.3, Ubuntu 24.04)
+# Configure: cmake -S . -B build-asan -DBUILD_GUI=OFF -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -g"
+# Build:     cmake --build build-asan
+# Env:       ASAN_OPTIONS=detect_leaks=1
+
+## Run 1: unit tests (70 test cases)
+# Command: ./build-asan/unit_tests
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+[doctest] test cases:   70 |   70 passed | 0 failed | 0 skipped
+[doctest] assertions: 2090 | 2090 passed | 0 failed |
+[doctest] Status: SUCCESS!
+
+real	0m48.554s
+user	0m47.876s
+sys	0m0.211s
+# Sanitizer messages: none (no ERROR or leak report printed)
+
+## Run 2: headless driver, same code paths as the GUI
+# Driver build: g++ -std=c++17 -Isrc -g -O0 -fsanitize=address,undefined -fno-omit-frame-pointer tools/memcheck_run.cpp build-asan/libsim.a build-asan/libmodel.a build-asan/libcore_util.a -o memcheck_asan
+# (the repo branch also adds a CMake target memcheck_run that builds the same file)
+# Command: ./memcheck_asan 500 2 300
+# Parts run: 500-step live run on the default 40x30 grid with a 50-step drought,
+#   a Reset (new Simulation replaces the old one) + 50 steps,
+#   a full batch (9 mixes x 2 seeds x 300 steps), then a batch cancelled mid-run.
+live step 100: rabbits 218, foxes 12, grass 335, flowers 32
+live step 200: rabbits 212, foxes 32, grass 262, flowers 15
+live step 300: rabbits 199, foxes 39, grass 129, flowers 3
+live step 400: rabbits 124, foxes 65, grass 353, flowers 10
+live step 500: rabbits 106, foxes 74, grass 639, flowers 39
+batch runs finished: 18
+cancelled batch, runs kept: 0
+
+real	13m19.505s
+user	13m11.769s
+sys	0m0.614s
+# Sanitizer messages: none (no ERROR or leak report printed)

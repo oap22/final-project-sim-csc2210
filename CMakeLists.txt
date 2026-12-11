@@ -112,3 +112,9 @@ add_executable(unit_tests
 )
 target_link_libraries(unit_tests PRIVATE sim doctest::doctest)
 add_test(NAME unit_tests COMMAND unit_tests)
+
+# Headless driver for memory checks (AddressSanitizer, Valgrind). It runs the
+# live simulation, a reset, a full batch and a cancelled batch with no window.
+# See docs/memory-check.md.
+add_executable(memcheck_run tools/memcheck_run.cpp)
+target_link_libraries(memcheck_run PRIVATE sim)
